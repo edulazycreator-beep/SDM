@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,7 +31,8 @@ class AccessibilityTest {
         rule.waitUntil(15_000) { existsExact("Downloads") }
         val failures = mutableListOf<String>()
         fun check(screen: String) {
-            rule.waitForIdle()
+            // Let screen transitions and the browser's first layout finish; mid-transition bounds are clipped.
+            rule.waitForIdle(); Thread.sleep(1_000); rule.waitForIdle()
             rule.enableAccessibilityChecks()
             try { rule.onRoot().tryPerformAccessibilityChecks() } catch (e: Throwable) {
                 // Items cut off at the screen edge (a few pixels visible) are reported too; they are
@@ -43,8 +45,8 @@ class AccessibilityTest {
             rule.disableAccessibilityChecks()
         }
         check("Home")
-        for ((tab, marker) in listOf("Downloads" to "Downloads", "Files" to "All files", "Settings" to "Appearance", "Browser" to "Browser")) {
-            rule.onAllNodesWithText(tab, substring = false).onFirst().performClick()
+        for ((tab, marker) in listOf("Downloads" to "Downloads", "Files" to "All files", "Settings" to "Appearance", "Browser" to "Search or enter address")) {
+            rule.onNodeWithTag("nav-$tab").performClick()
             rule.waitUntil(5_000) { exists(marker) }
             check(tab)
         }
