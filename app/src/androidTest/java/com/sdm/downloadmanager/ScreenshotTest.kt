@@ -10,7 +10,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -44,7 +43,7 @@ class ScreenshotTest {
         File(dir, "$size-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
     private fun shot(name: String) = save(rule.onAllNodes(isRoot()).onFirst(), name)
-    private fun dialogShot(name: String) = save(rule.onAllNodes(isRoot()).onLast(), name)
+    private fun dialogShot(name: String) = save(rule.onNode(androidx.compose.ui.test.isDialog()), name)
     private fun tab(label: String) { rule.onNodeWithTag("nav-$label").performClick(); settle() }
     private fun back() { rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; settle() }
 

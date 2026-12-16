@@ -1,5 +1,16 @@
 package com.sdm.downloadmanager.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
@@ -27,6 +38,23 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import com.sdm.core.common.MimeTypes
 
+/** Width of the area a screen draws in; screens switch layouts by it (grids, side-by-side panes). */
+enum class WidthClass { COMPACT, MEDIUM, EXPANDED }
+
+val LocalWidthClass = androidx.compose.runtime.compositionLocalOf { WidthClass.COMPACT }
+
+/** Readable widths: lists and details, settings and forms, dashboards and grids. */
+object ContentWidth {
+    val List = 840.dp
+    val Form = 720.dp
+    val Wide = 1080.dp
+}
+
+/**
+ * Screen frame used everywhere. On wide screens (tablets, landscape) the title and the content are
+ * centered in a column of at most [maxContentWidth] so lines don't stretch across the whole display;
+ * pass [Dp.Unspecified] for full width. The content can read [LocalWidthClass] to adapt.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SdmScaffold(
@@ -35,22 +63,43 @@ fun SdmScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    maxContentWidth: Dp = ContentWidth.List,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val barColors = TopAppBarDefaults.topAppBarColors()
+    val barColor by androidx.compose.animation.animateColorAsState(
+        if (scroll.state.overlappedFraction > 0.01f) barColors.scrolledContainerColor else barColors.containerColor, label = "bar",
+    )
+    val limit = if (maxContentWidth.isSpecified) Modifier.widthIn(max = maxContentWidth) else Modifier
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
-                actions = actions,
-                scrollBehavior = scroll,
-            )
+            Box(Modifier.fillMaxWidth().background(barColor), contentAlignment = Alignment.TopCenter) {
+                TopAppBar(
+                    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } },
+                    actions = actions,
+                    scrollBehavior = scroll,
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
+                    modifier = limit.fillMaxWidth(),
+                )
+            }
         },
         floatingActionButton = { Box(Modifier.padding(bottom = snackbarLift())) { floatingActionButton() } },
         bottomBar = bottomBar,
-        content = content,
+        content = { padding ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                BoxWithConstraints(limit.fillMaxWidth().fillMaxHeight()) {
+                    val widthClass = when {
+                        maxWidth >= 840.dp -> WidthClass.EXPANDED
+                        maxWidth >= 600.dp -> WidthClass.MEDIUM
+                        else -> WidthClass.COMPACT
+                    }
+                    androidx.compose.runtime.CompositionLocalProvider(LocalWidthClass provides widthClass) { content(padding) }
+                }
+            }
+        },
     )
 }
 

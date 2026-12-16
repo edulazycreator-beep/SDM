@@ -1,5 +1,10 @@
 package com.sdm.downloadmanager.feature.onboarding
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.Dp
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -83,16 +88,20 @@ fun OnboardingScreen(onDone: () -> Unit) {
     val asksPermission = index == 1 && Build.VERSION.SDK_INT >= 33
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val heroHeight = maxHeight * 0.46f
-            // Brand panel behind the pictures; its corner softens as you move through the pages.
+            // Landscape: picture panel on the left, text on the right. Portrait: panel on top.
+            val side = maxWidth > maxHeight && maxWidth >= 560.dp
+            val heroWidth = if (side) maxWidth * 0.42f else maxWidth
+            val heroHeight = if (side) maxHeight else maxHeight * (if (maxWidth >= 600.dp) 0.40f else 0.44f)
+            val textMax = 560.dp
+            // Brand panel behind the pictures.
             val progress = pager.currentPage + pager.currentPageOffsetFraction
             Box(
-                Modifier.fillMaxWidth().height(heroHeight)
-                    .clip(RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp))
+                Modifier.width(heroWidth).height(heroHeight)
+                    .clip(if (side) RoundedCornerShape(topEnd = 40.dp, bottomEnd = 40.dp) else RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp))
                     .background(BrandGradient),
             ) {
                 // Two soft light circles drift with the pages for depth.
-                Box(Modifier.size(220.dp).graphicsLayer { translationX = size.width * (1.1f - progress * 0.25f); translationY = -size.height * 0.25f }
+                Box(Modifier.size(220.dp).graphicsLayer { translationX = heroWidth.toPx() - size.width * (0.6f + progress * 0.25f); translationY = -size.height * 0.25f }
                     .background(Color.White.copy(alpha = 0.07f), CircleShape))
                 Box(Modifier.size(140.dp).graphicsLayer { translationX = -size.width * (0.2f - progress * 0.18f); translationY = heroHeight.toPx() - size.height * 0.7f }
                     .background(Color.White.copy(alpha = 0.06f), CircleShape))
@@ -100,32 +109,42 @@ fun OnboardingScreen(onDone: () -> Unit) {
             Column(Modifier.fillMaxSize()) {
                 HorizontalPager(pager, Modifier.weight(1f)) { page ->
                     val offset = ((pager.currentPage - page) + pager.currentPageOffsetFraction)
-                    Column(Modifier.fillMaxSize()) {
-                        Box(Modifier.fillMaxWidth().height(heroHeight).statusBarsPadding(), contentAlignment = Alignment.Center) {
-                            Box(Modifier.graphicsLayer {
-                                // Pictures move slower than the page (parallax) and shrink a little as they leave.
-                                translationX = offset * size.width * 0.45f
-                                val f = 1f - abs(offset).coerceIn(0f, 1f) * 0.25f
-                                scaleX = f; scaleY = f
-                                alpha = 1f - abs(offset).coerceIn(0f, 1f)
-                            }) {
-                                if (page == 0) BrandLogo(Modifier.fillMaxWidth(0.72f), animate = true)
-                                else FloatingIcon(pages[page].icon, anims)
-                            }
+                    val visual: @Composable () -> Unit = {
+                        Box(Modifier.graphicsLayer {
+                            // Pictures move slower than the page (parallax) and shrink a little as they leave.
+                            translationX = offset * size.width * 0.45f
+                            val f = 1f - abs(offset).coerceIn(0f, 1f) * 0.25f
+                            scaleX = f; scaleY = f
+                            alpha = 1f - abs(offset).coerceIn(0f, 1f)
+                        }, contentAlignment = Alignment.Center) {
+                            if (page == 0) BrandLogo(Modifier.fillMaxWidth(0.72f).widthIn(max = 360.dp), animate = true)
+                            else FloatingIcon(pages[page].icon, anims)
                         }
-                        Column(
-                            Modifier.padding(horizontal = 28.dp).padding(top = 28.dp).graphicsLayer {
-                                translationX = offset * size.width * 0.2f
-                                alpha = 1f - abs(offset).coerceIn(0f, 1f) * 1.4f
-                            },
-                        ) {
+                    }
+                    val text: @Composable (Modifier) -> Unit = { mod ->
+                        Column(mod.graphicsLayer {
+                            translationX = offset * size.width * 0.2f
+                            alpha = 1f - abs(offset).coerceIn(0f, 1f) * 1.4f
+                        }) {
                             Text(pages[page].title, style = MaterialTheme.typography.headlineSmall)
                             Spacer(Modifier.height(10.dp))
                             Text(pages[page].body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                    if (side) Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.width(heroWidth).fillMaxHeight().statusBarsPadding(), contentAlignment = Alignment.Center) { visual() }
+                        Box(Modifier.weight(1f).fillMaxHeight().statusBarsPadding().padding(horizontal = 32.dp), contentAlignment = Alignment.CenterStart) {
+                            text(Modifier.widthIn(max = textMax).verticalScroll(rememberScrollState()))
+                        }
+                    } else Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxWidth().height(heroHeight).statusBarsPadding(), contentAlignment = Alignment.Center) { visual() }
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+                            text(Modifier.widthIn(max = textMax).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp).padding(top = 28.dp))
+                        }
+                    }
                 }
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.fillMaxWidth().padding(start = if (side) heroWidth else 0.dp), contentAlignment = Alignment.Center) {
+                Row(Modifier.widthIn(max = if (side) Dp.Unspecified else 640.dp).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         repeat(pages.size) { i ->
                             val active = 1f - abs(progress - i).coerceIn(0f, 1f)
@@ -153,6 +172,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                             label = "cta",
                         ) { label -> Text(label, maxLines = 1) }
                     }
+                }
                 }
             }
         }

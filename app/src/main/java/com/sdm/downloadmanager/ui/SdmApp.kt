@@ -83,7 +83,14 @@ class AppActions(
     val requestAdd: (AddRequest) -> Unit,
     val pasteFromClipboard: () -> Unit,
     val haptic: () -> Unit,
-)
+) {
+    /** Switches to a bottom-bar section the same way its tab does. */
+    fun openTab(route: Any) = nav.navigate(route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
 
 val LocalAppActions = staticCompositionLocalOf<AppActions> { error("AppActions not provided") }
 

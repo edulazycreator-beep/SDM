@@ -106,7 +106,7 @@ fun PremiumScreen(vm: PremiumViewModel = hiltViewModel()) {
     var chosen by remember { mutableStateOf<String?>(null) }
     val plan = s.plans.firstOrNull { it.key == chosen } ?: s.plans.firstOrNull { it.trialDays != null } ?: s.plans.firstOrNull()
 
-    SdmScaffold("SDM Premium", onBack = { app.nav.popBackStack() }) { p ->
+    SdmScaffold("SDM Premium", onBack = { app.nav.popBackStack() }, maxContentWidth = com.sdm.downloadmanager.ui.ContentWidth.Form) { p ->
         Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(horizontal = sp.l)) {
             // Brand header
             Box(

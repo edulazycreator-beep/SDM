@@ -1,5 +1,13 @@
 package com.sdm.downloadmanager.feature.home
 
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.outlined.Computer
@@ -125,20 +133,29 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel()) {
     SdmScaffold(
         title = "Smart Download Manager",
         actions = { IconButton(onClick = { app.nav.navigate(SearchRoute) }) { Icon(Icons.Outlined.Search, "Search") } },
+        maxContentWidth = com.sdm.downloadmanager.ui.ContentWidth.Wide,
     ) { padding ->
-        LazyColumn(Modifier.padding(padding).padding(horizontal = sp.l), verticalArrangement = Arrangement.spacedBy(sp.m)) {
+        // One column on phones; two or three on tablets and in landscape. Wide items span the row.
+        LazyVerticalGrid(
+            GridCells.Adaptive(320.dp), Modifier.padding(padding),
+            contentPadding = PaddingValues(horizontal = sp.l, vertical = sp.s),
+            verticalArrangement = Arrangement.spacedBy(sp.m), horizontalArrangement = Arrangement.spacedBy(sp.m),
+        ) {
             s.widgets.forEach { w ->
                 when (w) {
-                    DashboardWidget.STATUS -> item("status") {
+                    DashboardWidget.STATUS -> item("status", span = { GridItemSpan(maxLineSpan) }) {
                         val status = LocalStatusColors.current
-                        Row(horizontalArrangement = Arrangement.spacedBy(sp.s)) {
-                            StatTile("Active", s.active.toString(), Modifier.weight(1f), Icons.Outlined.Download, onClick = { app.nav.navigate(QueueRoute) })
-                            StatTile("Completed", (s.counts[DownloadState.COMPLETED] ?: 0).toString(), Modifier.weight(1f), Icons.Outlined.CheckCircle, status.success)
-                        }
-                        Spacer(Modifier.height(sp.s))
-                        Row(horizontalArrangement = Arrangement.spacedBy(sp.s)) {
-                            StatTile("Paused", ((s.counts[DownloadState.PAUSED] ?: 0) + (s.counts[DownloadState.WAITING_FOR_NETWORK] ?: 0)).toString(), Modifier.weight(1f), Icons.Outlined.PauseCircle, status.warning)
-                            StatTile("Failed", (s.counts[DownloadState.FAILED] ?: 0).toString(), Modifier.weight(1f), Icons.Outlined.Error, status.error)
+                        // One compact strip instead of four tall tiles, so actions stay in view on small phones.
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = sp.s)) {
+                                StatusCount("Active", s.active, Icons.Outlined.Download, MaterialTheme.colorScheme.primary, Modifier.weight(1f)) { app.nav.navigate(QueueRoute) }
+                                StripDivider()
+                                StatusCount("Completed", s.counts[DownloadState.COMPLETED] ?: 0, Icons.Outlined.CheckCircle, status.success, Modifier.weight(1f)) { app.openTab(com.sdm.downloadmanager.ui.DownloadsRoute) }
+                                StripDivider()
+                                StatusCount("Paused", (s.counts[DownloadState.PAUSED] ?: 0) + (s.counts[DownloadState.WAITING_FOR_NETWORK] ?: 0), Icons.Outlined.PauseCircle, status.warning, Modifier.weight(1f)) { app.openTab(com.sdm.downloadmanager.ui.DownloadsRoute) }
+                                StripDivider()
+                                StatusCount("Failed", s.counts[DownloadState.FAILED] ?: 0, Icons.Outlined.Error, status.error, Modifier.weight(1f)) { app.openTab(com.sdm.downloadmanager.ui.DownloadsRoute) }
+                            }
                         }
                     }
                     DashboardWidget.SPEED -> item("speed") {
@@ -173,7 +190,7 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel()) {
                             }
                         }
                     }
-                    DashboardWidget.QUICK_ACTIONS -> item("actions") {
+                    DashboardWidget.QUICK_ACTIONS -> item("actions", span = { GridItemSpan(maxLineSpan) }) {
                         Column {
                             SectionHeader("Quick actions")
                             // Three primary actions; the rest stay one tap away in "More".
@@ -195,8 +212,8 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel()) {
                         }
                     }
                     DashboardWidget.RECENT -> {
-                        item("recent-h") { SectionHeader("Recent activity") }
-                        if (s.recent.isEmpty()) item("recent-empty") {
+                        item("recent-h", span = { GridItemSpan(maxLineSpan) }) { SectionHeader("Recent activity") }
+                        if (s.recent.isEmpty()) item("recent-empty", span = { GridItemSpan(maxLineSpan) }) {
                             Text("No downloads yet. Paste a link, or open the browser and play a video.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         s.recent.forEach { d ->
@@ -205,7 +222,7 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel()) {
                     }
                 }
             }
-            item { Spacer(Modifier.height(24.dp)) }
+            item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(24.dp)) }
         }
     }
     if (multiDialog) MultiUrlDialog(onDismiss = { multiDialog = false }, onSubmit = { text -> app.requestAdd(AddRequest(Urls.extract(text))) })
@@ -257,4 +274,24 @@ private fun QuickAction(label: String, icon: androidx.compose.ui.graphics.vector
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
+}
+
+@Composable
+private fun StatusCount(label: String, count: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clickable(onClick = onClick).padding(vertical = 6.dp).semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(count.toString(), style = MaterialTheme.typography.titleLarge)
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun StripDivider() {
+    Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 10.dp).background(MaterialTheme.colorScheme.outlineVariant))
 }

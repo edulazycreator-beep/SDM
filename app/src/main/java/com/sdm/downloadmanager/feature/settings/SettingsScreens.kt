@@ -111,7 +111,7 @@ class SettingsViewModel @Inject constructor(private val repo: SettingsRepository
 @Composable
 private fun SettingsPage(title: String, root: Boolean = false, content: @Composable () -> Unit) {
     val app = LocalAppActions.current
-    SdmScaffold(title, onBack = if (root) null else { { app.nav.popBackStack(); Unit } }) { p ->
+    SdmScaffold(title, onBack = if (root) null else { { app.nav.popBackStack(); Unit } }, maxContentWidth = com.sdm.downloadmanager.ui.ContentWidth.Form) { p ->
         Column(Modifier.padding(p).padding(horizontal = LocalSpacing.current.l).verticalScroll(rememberScrollState())) {
             content()
             Spacer(Modifier.height(32.dp))
