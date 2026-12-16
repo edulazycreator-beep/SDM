@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -161,7 +162,7 @@ private fun SdmAppContent(vm: AppViewModel) {
             Row(Modifier.fillMaxSize()) {
                 if (wide && showBars) NavigationRail {
                     topLevels.forEach { t ->
-                        NavigationRailItem(selected = dest?.hierarchy?.any { t.matches(it) } == true, onClick = { go(t.route) }, icon = { Icon(t.icon, t.label) }, label = { Text(t.label, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.sp)) })
+                        NavigationRailItem(selected = dest?.hierarchy?.any { t.matches(it) } == true, onClick = { go(t.route) }, modifier = Modifier.testTag("nav-${t.label}"), icon = { Icon(t.icon, t.label) }, label = { Text(t.label, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.sp)) })
                     }
                 }
                 val bottomBar = !wide && showBars
@@ -184,7 +185,7 @@ private fun SdmAppContent(vm: AppViewModel) {
                     bottomBar = {
                         if (bottomBar) NavigationBar {
                             topLevels.forEach { t ->
-                                NavigationBarItem(selected = dest?.hierarchy?.any { t.matches(it) } == true, onClick = { go(t.route) }, icon = { Icon(t.icon, t.label) }, label = { Text(t.label, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.sp)) })
+                                NavigationBarItem(selected = dest?.hierarchy?.any { t.matches(it) } == true, onClick = { go(t.route) }, modifier = Modifier.testTag("nav-${t.label}"), icon = { Icon(t.icon, t.label) }, label = { Text(t.label, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.sp)) })
                             }
                         }
                     },
