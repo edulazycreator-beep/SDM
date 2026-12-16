@@ -11,6 +11,9 @@ concurrency:
   group: screenshots-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   screens:
     runs-on: ubuntu-latest
@@ -48,3 +51,11 @@ jobs:
           name: screens
           path: screens/
           retention-days: 14
+      - name: Publish to the "screens" pre-release (easy to download)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd screens && zip -q -r ../screens.zip .)
+          gh release view screens >/dev/null 2>&1 || gh release create screens --prerelease --target "$GITHUB_SHA" --title "Layout screenshots" --notes "Latest screenshots from the Screenshots workflow. Replaced on every run."
+          gh release upload screens screens.zip --clobber
