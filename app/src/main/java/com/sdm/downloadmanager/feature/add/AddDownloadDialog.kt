@@ -455,7 +455,7 @@ fun AddDownloadDialog(request: AddRequest, onDismiss: () -> Unit, vm: AddDownloa
                         if (s.stream == null && !s.torrent && !s.info.rangeSupported && s.info.error == null) Text("The server does not support resuming; SDM will use one connection.", style = MaterialTheme.typography.bodySmall, color = status.warning)
                         Spacer(Modifier.height(8.dp))
                         OutlinedTextField(s.fileName, { v -> vm.update { it.copy(fileName = v) } }, Modifier.fillMaxWidth(), label = { Text("File name") }, singleLine = true)
-                        InfoRow("Source", com.sdm.core.common.Redactor.url(s.info.finalUrl))
+                        InfoRow("Source", com.sdm.core.common.Redactor.url(s.info.url), maxLines = 2)
                         InfoRow("Destination", s.folder?.name ?: "Download/SDM/${s.category.folder}")
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilterChip(s.folder == null, { vm.update { it.copy(folder = null) } }, { Text("Default folder") })
