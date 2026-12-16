@@ -188,7 +188,7 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, maxLine
         verticalAlignment = Alignment.Top,
     ) {
         // Label column scales with the space (a third, at most 132 dp) so values keep room in dialogs.
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(max = 132.dp).fillMaxWidth(0.34f).padding(end = 8.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(0.34f).widthIn(max = 132.dp).padding(end = 8.dp))
         Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = maxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
