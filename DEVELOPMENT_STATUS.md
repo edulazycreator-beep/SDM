@@ -1,6 +1,6 @@
 # SDM — Development status
 
-Last updated: 2026-11-19 · Branch: `develop` · CI: GitHub Actions (`.github/workflows/ci.yml`)
+Last updated: 2026-12-16 · Branch: `develop` · CI: GitHub Actions (`.github/workflows/ci.yml`)
 
 ## Current phase
 All seven phases of the master spec have been implemented to a first complete version. Phase 6
@@ -94,6 +94,17 @@ been run yet (see "Not yet verified").
   fixture in `testdata/hls`) → quality chip → download → MP4 with both tracks in MediaStore.
 - Not yet verified on a device: real-world sites (detection while playing, remux of their streams),
   torrents with real swarms, FTP/SFTP against real servers, widget and tile on launchers.
+
+## Responsive layout (2026-12-16)
+- Screenshot workflow (`.github/workflows/screenshots.yml`, `ScreenshotTest`, `tools/screens.sh`)
+  captures the main screens at five sizes (small phone, phone, phone landscape, tablet portrait and
+  landscape) and publishes them to the `screens` pre-release for review.
+- `SdmScaffold` centers title and content in a readable column on wide screens (lists 840 dp,
+  settings and Premium 720 dp, Home 1080 dp) and provides `LocalWidthClass`.
+- Home: status counters in one compact strip; adaptive grid (1 column on phones, 2–3 on wide).
+- Onboarding: side-by-side picture and text in landscape; logo and text widths capped on tablets.
+- Fixed: link inspection in the add dialog ran network calls on the main thread
+  (NetworkOnMainThreadException, found in the screenshots); it now runs on the IO dispatcher.
 
 ## Brand, Premium and Play preparation (2026-11-19, ADR-0010)
 - New logo (docs/brand/sdm-logo.png) traced to vectors: adaptive launcher icon with monochrome

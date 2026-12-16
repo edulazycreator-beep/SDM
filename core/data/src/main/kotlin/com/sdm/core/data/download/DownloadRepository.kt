@@ -105,8 +105,11 @@ class DownloadRepository @Inject constructor(
     suspend fun get(id: Long): Download? = dao.get(id)?.toDomain()
     suspend fun segments(id: Long) = db.segments().forDownload(id)
 
-    /** Reads only response headers; never downloads the body. */
-    suspend fun inspect(url: String, headers: Map<String, String> = emptyMap(), contentDispositionHint: String? = null, mimeHint: String? = null): LinkInfo {
+    /** Reads only response headers; never downloads the body. Runs off the main thread. */
+    suspend fun inspect(url: String, headers: Map<String, String> = emptyMap(), contentDispositionHint: String? = null, mimeHint: String? = null): LinkInfo =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { inspectNow(url, headers, contentDispositionHint, mimeHint) }
+
+    private suspend fun inspectNow(url: String, headers: Map<String, String>, contentDispositionHint: String?, mimeHint: String?): LinkInfo {
         val clean = url.trim()
         if (com.sdm.engine.remote.RemoteFileEngine.handles(clean)) return inspectRemote(clean, headers)
         if (!Urls.isValidHttpUrl(clean)) return LinkInfo(clean, clean, FileNames.resolve(clean, contentDispositionHint, mimeHint), mimeHint, null, FileCategory.OTHER, false, "Not a valid http(s), FTP or SFTP link")
@@ -140,7 +143,7 @@ class DownloadRepository @Inject constructor(
 
     /** Lists qualities of an HLS stream (playlists only) and whether it can be downloaded. */
     suspend fun inspectStream(url: String, headers: Map<String, String> = emptyMap()): Result<com.sdm.engine.hls.StreamInfo> =
-        runCatching { streams.inspect(url.trim(), headers) }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { streams.inspect(url.trim(), headers) } }
 
     suspend fun applyRules(info: LinkInfo): EnqueueDecision = RuleEngine.onEnqueue(rules.current(), DownloadFacts(info.fileName, info.mimeType, info.sizeBytes, info.finalUrl))
 

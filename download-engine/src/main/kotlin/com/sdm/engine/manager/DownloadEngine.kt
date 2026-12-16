@@ -72,7 +72,7 @@ class DownloadEngine(
         Transfer(client(), request, sink, listOf(limiter, globalLimiter), listener).execute()
 
     /** Reads headers only (file name, size, type, range support) for the confirmation dialog. */
-    suspend fun inspect(url: String, headers: Map<String, String>): Result<ProbeInfo> = runCatching {
+    suspend fun inspect(url: String, headers: Map<String, String>): Result<ProbeInfo> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
         val req = Request.Builder().url(url).engineDefaults(headers).header("Range", "bytes=0-").build()
         client().newCall(req).await().use { r ->
             if (!r.isSuccessful && r.code != 416) throw HttpStatusException(r.code, RetryAfter.parse(r.header("Retry-After")))
@@ -81,7 +81,7 @@ class DownloadEngine(
             val total = if (ranged) cr?.total else if (r.code == 416) cr?.total else r.body.contentLength().takeIf { it >= 0 }
             ProbeInfo(r.request.url.toString(), r.code, total, ranged, validatorsOf(r), r.header("Content-Type"), r.header("Content-Disposition"))
         }
-    }
+    } }
 
     companion object {
         const val BUFFER_SIZE = 128 * 1024

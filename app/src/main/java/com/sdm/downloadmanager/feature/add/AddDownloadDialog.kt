@@ -467,7 +467,7 @@ fun AddDownloadDialog(request: AddRequest, onDismiss: () -> Unit, vm: AddDownloa
                             Column(Modifier.weight(1f)) {
                                 Text("Advanced options", style = MaterialTheme.typography.labelLarge)
                                 Text(
-                                    listOfNotNull(if (!s.torrent) "${s.connections} connections" else null, when (s.policy) { NetworkPolicy.ANY -> "Any network"; NetworkPolicy.UNMETERED_ONLY -> "Unmetered only"; NetworkPolicy.WIFI_ONLY -> "Wi-Fi only" }, if (s.startPaused) "Add paused" else if (s.startAt != null) "Scheduled" else null).joinToString(" · "),
+                                    listOfNotNull(if (!s.torrent) (if (s.connections == 1) "1 connection" else "${s.connections} connections") else null, when (s.policy) { NetworkPolicy.ANY -> "Any network"; NetworkPolicy.UNMETERED_ONLY -> "Unmetered only"; NetworkPolicy.WIFI_ONLY -> "Wi-Fi only" }, if (s.startPaused) "Add paused" else if (s.startAt != null) "Scheduled" else null).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
